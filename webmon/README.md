@@ -55,8 +55,11 @@ rows and capped columns as its control client's general size.
 Webmon sets `window-size smallest` and `aggressive-resize on` on the watched
 window and zooms the watched pane so it fills the browser's terminal grid even
 when the window has splits. An already zoomed watched pane stays zoomed.
-Zoom and these window settings are shared with desktop clients and remain after
-the view closes. When browsers open different panes of the same window, the
+Zoom and these window settings are shared with desktop clients. When the last
+view of a window in this webmon process closes, webmon restores its prior zoom
+state, unless a desktop client has since unzoomed or zoomed another pane. The
+window sizing settings remain after the view closes. Zoom restoration requires
+graceful cleanup; abruptly killing webmon can leave the window zoomed. When browsers open different panes of the same window, the
 most recently opened view determines which pane is zoomed. Clients affect
 a window's size only when their session selects it, so browser and desktop
 selections are independent:

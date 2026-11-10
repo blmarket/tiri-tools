@@ -48,6 +48,12 @@ class SizingClient(ControlClient):
 
 
 @dataclass
+class WindowZoom:
+    original: str | None
+    watched: str
+
+
+@dataclass
 class BrowserSize:
     client: SizingClient
     session: str
@@ -64,6 +70,7 @@ class StreamSizes:
         self.columns = columns
         self.clients: dict[tuple[object, str], BrowserSize] = {}
         self.lock = asyncio.Lock()
+        self.zooms: dict[str, WindowZoom] = {}
 
     async def _execute(self, client: ControlClient, command: str) -> str:
         reply = await client.execute(command)
@@ -80,7 +87,7 @@ class StreamSizes:
             current = self.clients.get(key)
             if current is not None and (current.session != session or current.window != window or not current.client.alive):
                 del self.clients[key]
-                await current.client.stop()
+                await self._release(current)
                 current = None
             if current is not None and current.size == size:
                 return
@@ -103,6 +110,14 @@ class StreamSizes:
                     zoom = await self._execute(
                         client, f"display-message -p -t {pane} '#{{window_zoomed_flag}} #{{pane_active}}'"
                     )
+                    if window not in self.zooms:
+                        original = None
+                        if zoom.startswith("1 "):
+                            original = await self._execute(
+                                client, f"display-message -p -t {window} '#{{pane_id}}'"
+                            )
+                        self.zooms[window] = WindowZoom(original, pane)
+                    self.zooms[window].watched = pane
                     if zoom != "1 1":
                         if zoom.startswith("1 "):
                             await self._execute(client, f"resize-pane -Z -t {pane}")
@@ -112,17 +127,45 @@ class StreamSizes:
                 self.clients[key] = BrowserSize(client, session, window, size)
             except BaseException:
                 self.clients.pop(key, None)
-                await client.stop()
+                await self._release(BrowserSize(client, session, window, size))
                 raise
+
+    async def _release(self, current: BrowserSize) -> None:
+        try:
+            await current.client.stop()
+        finally:
+            if not any(view.window == current.window for view in self.clients.values()):
+                zoom = self.zooms.pop(current.window, None)
+                if zoom is not None:
+                    # Use a separate command client: the sizing client may have
+                    # already disconnected. Only undo zoom we still own.
+                    condition = (
+                        "#{&&:#{window_zoomed_flag},#{==:#{pane_id},"
+                        + zoom.watched + "}}"
+                    )
+                    action = f"resize-pane -Z -t {zoom.watched}"
+                    if zoom.original is not None:
+                        action += f" ; resize-pane -Z -t {zoom.original}"
+                    process = await asyncio.create_subprocess_exec(
+                        self.tmux, "-S", self.socket, "if-shell", "-F",
+                        "-t", current.window, condition, action,
+                        stdout=asyncio.subprocess.DEVNULL,
+                        stderr=asyncio.subprocess.DEVNULL,
+                    )
+                    try:
+                        await asyncio.wait_for(process.wait(), 5)
+                    except asyncio.TimeoutError:
+                        process.kill()
+                        await process.wait()
 
     async def release(self, watcher: object, pane: str) -> None:
         async with self.lock:
             current = self.clients.pop((watcher, pane), None)
             if current is not None:
-                await current.client.stop()
+                await self._release(current)
 
     async def stop(self) -> None:
         async with self.lock:
-            clients, self.clients = self.clients, {}
-            for current in clients.values():
-                await current.client.stop()
+            while self.clients:
+                _, current = self.clients.popitem()
+                await self._release(current)

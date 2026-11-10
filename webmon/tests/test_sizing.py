@@ -53,3 +53,20 @@ def test_split_pane_fills_browser_grid(tmp_path, initial_zoom):
         asyncio.run(view())
     finally:
         subprocess.run([tmux, "-S", socket, "kill-server"], capture_output=True)
+
+
+@pytest.mark.parametrize("initial_zoom", ["none", "watched", "other"])
+@pytest.mark.parametrize("exit_path", ["release", "stop", "switch", "manual", "manual-other"])
+def test_zoom_lifecycle_conformance(tmp_path, initial_zoom, exit_path):
+    from sizing_lifecycle import check_lifecycle
+
+    tmux = shutil.which("tmux")
+    if tmux is None:
+        pytest.skip("tmux is required")
+    socket = str(tmp_path / "tmux.sock")
+    subprocess.check_call([tmux, "-S", socket, "-f", "/dev/null", "new-session",
+                           "-d", "-s", "fixture", "sleep 300"])
+    try:
+        check_lifecycle(tmux, socket, initial_zoom, exit_path)
+    finally:
+        subprocess.run([tmux, "-S", socket, "kill-server"], capture_output=True)
