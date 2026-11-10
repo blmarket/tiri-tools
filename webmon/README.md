@@ -53,7 +53,11 @@ terminal content is copied into a new pane. The browser advertises its measured
 rows and capped columns as its control client's general size.
 
 Webmon sets `window-size smallest` and `aggressive-resize on` on the watched
-window. These window settings remain after the view closes. Clients affect
+window and zooms the watched pane so it fills the browser's terminal grid even
+when the window has splits. An already zoomed watched pane stays zoomed.
+Zoom and these window settings are shared with desktop clients and remain after
+the view closes. When browsers open different panes of the same window, the
+most recently opened view determines which pane is zoomed. Clients affect
 a window's size only when their session selects it, so browser and desktop
 selections are independent:
 

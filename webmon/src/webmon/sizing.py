@@ -98,6 +98,15 @@ class StreamSizes:
                     index = int(await self._execute(client, "display-message -p '#{window_index}'"))
                     await self._execute(client, f"link-window -k -s {window} -t {client.session}:{index}")
                     await self._execute(client, f"select-window -t {client.session}:{index}")
+                    # Browser dimensions describe one pane, but tmux sizes the
+                    # whole window. Expand the watched pane out of its split.
+                    zoom = await self._execute(
+                        client, f"display-message -p -t {pane} '#{{window_zoomed_flag}} #{{pane_active}}'"
+                    )
+                    if zoom != "1 1":
+                        if zoom.startswith("1 "):
+                            await self._execute(client, f"resize-pane -Z -t {pane}")
+                        await self._execute(client, f"resize-pane -Z -t {pane}")
                 else:
                     await self._execute(client, f"refresh-client -C {size[0]}x{size[1]}")
                 self.clients[key] = BrowserSize(client, session, window, size)
