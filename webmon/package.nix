@@ -1,22 +1,22 @@
-{ lib, python3Packages, openssh, callPackage }:
+{ lib, python314Packages, openssh, callPackage }:
 
-python3Packages.buildPythonApplication {
+python314Packages.buildPythonApplication {
   pname = "hmux-webmon";
   version = "0.1.0";
   pyproject = true;
   src = ./.;
 
-  build-system = with python3Packages; [
+  build-system = with python314Packages; [
     hatchling
   ];
   dependencies = [
-    python3Packages.websockets
-    python3Packages.cryptography
-    (callPackage ../agentmon-tui/package.nix { })
+    python314Packages.websockets
+    python314Packages.cryptography
+    (callPackage ../agentmon-tui/package.nix { python3Packages = python314Packages; })
   ];
   nativeCheckInputs = [
     openssh
-    python3Packages.pytestCheckHook
+    python314Packages.pytestCheckHook
   ];
   pythonImportsCheck = [ "webmon" ];
   makeWrapperArgs = [

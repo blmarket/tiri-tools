@@ -41,9 +41,10 @@ With no `--socket`, webmon watches the socket a plain `tmux` would use —
 answering there it falls back to `HMUX_SOCKET`, then the `TMUX` of the pane it
 was started from, then any other socket in that directory.
 
-It needs a `tmux` client binary on `PATH` (or `--tmux`/`WEBMON_TMUX`). The local
+Webmon requires Python 3.14 or newer and a `tmux` client binary on `PATH`
+(or `--tmux`/`WEBMON_TMUX`). The local
 HTTP server, WebSocket endpoint, and control-mode client use stdlib asyncio;
-outbound provider mode uses `websockets` 15.x/16.x, `cryptography` for JWK signing,
+outbound provider mode uses `websockets` 15 or newer, `cryptography` for JWK signing,
 and OpenSSH's `ssh-keygen` for SSH signing.
 xterm.js is vendored under `src/webmon/static/vendor` at a pinned version.
 

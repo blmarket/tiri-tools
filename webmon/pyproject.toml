@@ -3,8 +3,8 @@ name = "hmux-webmon"
 version = "0.1.0"
 description = "Read-only browser view of an hmux/tmux server, over control mode."
 readme = "README.md"
-requires-python = ">=3.10"
-dependencies = ["websockets>=15,<17", "cryptography>=42", "tiri-agentmon"]
+requires-python = ">=3.14"
+dependencies = ["websockets>=15", "cryptography>=42", "tiri-agentmon"]
 
 [tool.uv.sources]
 tiri-agentmon = { path = "../agentmon-tui" }
